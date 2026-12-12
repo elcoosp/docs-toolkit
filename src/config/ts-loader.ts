@@ -13,9 +13,10 @@ registerHooks({
         return { ...resolved, format: 'module', shortCircuit: true };
       }
       return resolved;
-    } catch (err: any) {
+    } catch (err) {
+      const errCode = (err as { code?: string } | null)?.code;
       if (
-        (err?.code === 'ERR_MODULE_NOT_FOUND' || err?.code === 'ERR_UNSUPPORTED_DIR_IMPORT') &&
+        (errCode === 'ERR_MODULE_NOT_FOUND' || errCode === 'ERR_UNSUPPORTED_DIR_IMPORT') &&
         context.parentURL &&
         PLUGIN_TS_RE.test(context.parentURL) &&
         (specifier === '.' || specifier === '..' || specifier.startsWith('./') || specifier.startsWith('../'))

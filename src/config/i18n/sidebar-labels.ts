@@ -29,13 +29,14 @@ export const SIDEBAR_LABEL_FR: Record<string, string> = {
  */
 export function autoTranslateSidebar<T>(sidebar: T): T {
   if (!Array.isArray(sidebar)) return sidebar;
-  return sidebar.map((item: any) => {
+  return sidebar.map((item: Record<string, unknown>) => {
     if (typeof item === 'string') return item;
-    const result: any = { ...item };
-    if (typeof result.label === 'string' && !result.translations?.fr) {
+    const result: Record<string, unknown> = { ...item };
+    const translations = result.translations as Record<string, string> | undefined;
+    if (typeof result.label === 'string' && !translations?.fr) {
       const fr = SIDEBAR_LABEL_FR[result.label];
       if (fr) {
-        result.translations = { ...result.translations, fr };
+        result.translations = { ...translations, fr };
       }
     }
     if (Array.isArray(result.items)) {

@@ -21,6 +21,7 @@ const showPageTools = !is404 && !isGeneratedIndex;
 {showPageTools && <PageActions {...Astro.props} />}
 
 <script>
+  // oxlint-disable-next-line import/no-unassigned-import -- client entrypoint registration
   import "./zen-mode-client.ts";
 </script>
 

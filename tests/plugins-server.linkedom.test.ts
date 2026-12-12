@@ -83,6 +83,7 @@ describe('Server Plugins & Native Pipeline Host (100% coverage)', () => {
     rmSync(tmp, { recursive: true, force: true });
   });
 
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- test-local factory
   const makeLogger = () =>
     ({
       info: vi.fn(),

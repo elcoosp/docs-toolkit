@@ -13,7 +13,7 @@ export function emitAll(
   distDir: string,
   pages: PageEntry[],
   cfg: ResolvedLlmsConfig,
-  log: (msg: string) => void = console.log,
+  log: (msg: string) => void = (m) => console.warn(m),
 ): void {
   const safeWrite = (file: string, fn: () => string) => {
     try {

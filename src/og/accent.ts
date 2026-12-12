@@ -110,10 +110,7 @@ export async function deriveAccent(logoPath: string, opts: DeriveAccentOptions =
 
   const px: Rgb[] = [];
   for (let i = 0; i < data.length; i += 4) {
-    const r = data[i]!;
-    const g = data[i + 1]!;
-    const b = data[i + 2]!;
-    const a = data[i + 3]!;
+    const [r = 0, g = 0, b = 0, a = 0] = [data[i], data[i + 1], data[i + 2], data[i + 3]];
     if (a < 128) continue;
     if (r > 240 && g > 240 && b > 240) continue;
     if (r < 15 && g < 15 && b < 15) continue;
@@ -122,8 +119,8 @@ export async function deriveAccent(logoPath: string, opts: DeriveAccentOptions =
   if (px.length === 0) return fallback('empty');
 
   const med = (['r', 'g', 'b'] as const).map((ch) => {
-    const sorted = px.map((x) => x[ch]).sort((a, b) => a - b);
-    return sorted[Math.floor(sorted.length / 2)]!;
+    const sorted = px.map((x) => x[ch]).toSorted((a, b) => a - b);
+    return sorted[Math.floor(sorted.length / 2)] ?? 0;
   }) as [number, number, number];
 
   const { h, s, l } = rgbToHsl(...med);

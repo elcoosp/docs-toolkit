@@ -95,7 +95,7 @@ function loadMergedI18n(siteRoot: string): Record<string, Record<string, string>
       if (!file.endsWith('.json')) continue;
       try {
         dicts[file.slice(0, -5)] = {
-          ...(dicts[file.slice(0, -5)] ?? {}),
+          ...dicts[file.slice(0, -5)],
           ...JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')),
         };
       } catch {}
@@ -194,10 +194,11 @@ export async function runNativePipelineOnce(
       });
       stdout = res.stdout;
       stderr = res.stderr;
-    } catch (err: any) {
-      stdout = err?.stdout ?? '';
-      stderr = err?.stderr ?? err?.message ?? '';
-      exitCode = typeof err?.code === 'number' ? err.code : 1;
+    } catch (err) {
+      const e = err as { stdout?: string; stderr?: string; message?: string; code?: unknown } | null;
+      stdout = e?.stdout ?? '';
+      stderr = e?.stderr ?? e?.message ?? '';
+      exitCode = typeof e?.code === 'number' ? e.code : 1;
     } finally {
       fs.promises.unlink(tmpFile).catch(() => {});
     }
@@ -275,17 +276,18 @@ export async function runNativePipelineOnce(
         `snippet-drift (${report.snippetDriftChecked} blocks, ${report.snippetDriftIssues} issues)`,
       );
 
-    const forkLog = (tag: string) => (typeof logger.fork === 'function' ? logger.fork(tag) : logger);
     const emitScoped = (level: 'warn' | 'error', msg: string): void => {
       const m = msg.match(/^\[([^\]]+)\]\s*(.*)$/s);
       if (m) {
-        forkLog(m[1])[level](m[2]);
+        (typeof logger.fork === 'function' ? logger.fork(m[1]) : logger)[level](m[2]);
       } else {
-        forkLog('docs-toolkit')[level](msg);
+        (typeof logger.fork === 'function' ? logger.fork('docs-toolkit') : logger)[level](msg);
       }
     };
 
-    forkLog('docs-toolkit').info(`Rust pipeline completed in ${report.elapsedMs}ms (${metrics.join(' · ')})`);
+    (typeof logger.fork === 'function' ? logger.fork('docs-toolkit') : logger).info(
+      `Rust pipeline completed in ${report.elapsedMs}ms (${metrics.join(' · ')})`,
+    );
 
     for (const w of report.warnings) emitScoped('warn', w);
     for (const e of report.errors) emitScoped('error', e);

@@ -345,7 +345,7 @@ function mountSmartToc(opts: SmartTocClientOptions): () => void {
       const offset = RING_CIRCUMFERENCE * (1 - ratio);
       meta.ringProgress.style.strokeDashoffset = offset.toFixed(2);
       const headerMins = Number(
-        document.querySelector('.sl-reading-context')?.getAttribute('data-reading-minutes') || 0,
+        document.querySelector<HTMLElement>('.sl-reading-context')?.dataset.readingMinutes || 0,
       );
       const baseMins = headerMins > 0 ? headerMins : Math.max(1, Math.round(totalWords / wpm));
       const minsLeft = done ? 0 : Math.max(1, Math.round(baseMins * (1 - ratio)));

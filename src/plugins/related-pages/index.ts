@@ -294,9 +294,8 @@ export function starlightRelatedPages(options: RelatedPagesOptions = {}): Starli
     name: 'starlight-related-pages',
     hooks: {
       'config:setup'({ addIntegration, config }) {
-        const rootDir = (config as { root?: string }).root
-          ? new URL((config as { root?: string }).root!).pathname
-          : process.cwd();
+        const rootPath = (config as { root?: string }).root;
+        const rootDir = rootPath ? new URL(rootPath).pathname : process.cwd();
         const docsDir = path.join(rootDir, 'src/content/docs');
         const locales = new Set(['en', 'fr', ...Object.keys(config.locales ?? {})]);
         if (hasNativePipeline()) {
@@ -315,7 +314,7 @@ export function starlightRelatedPages(options: RelatedPagesOptions = {}): Starli
           name: 'starlight-related-pages',
           hooks: {
             'astro:config:setup'({ command, injectScript, updateConfig }) {
-              if (!hasNativePipeline() || command === 'serve') {
+              if (!hasNativePipeline() || command === 'dev') {
                 if (hasNativePipeline() && cachedPayload === '{}') {
                   cachedGraph = buildRelatedGraph(docsDir, locales, maxRelated);
                   cachedPayload = JSON.stringify(cachedGraph);

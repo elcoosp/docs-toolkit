@@ -4,7 +4,7 @@ import { starlightI18nParity } from '../plugins/i18n-parity/index.js';
 import { starlightTermGlossary } from '../plugins/term-glossary/index.js';
 import { starlightSmartTocProgress } from '../plugins/smart-toc-progress/index.js';
 import { createRequire } from 'node:module';
-const _toolkitRequire = createRequire(import.meta.url);
+const toolkitRequire = createRequire(import.meta.url);
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -150,7 +150,7 @@ function resolveBareEntrypoint(ep: unknown): unknown {
   )
     return ep;
   try {
-    return _toolkitRequire.resolve(ep);
+    return toolkitRequire.resolve(ep);
   } catch {
     return ep;
   }
@@ -186,12 +186,15 @@ function resolvePluginEntrypoints(plugin: any): any {
   };
 }
 
+const wrapInject = (fn: any) => (route: any) =>
+  fn({ ...route, entrypoint: resolveToolkitEntrypoint(route?.entrypoint) });
+
 function resolveToolkitEntrypoint(entrypoint: unknown): unknown {
   if (typeof entrypoint !== 'string' || entrypoint.startsWith('.') || entrypoint.startsWith('/')) {
     return entrypoint;
   }
   try {
-    return _toolkitRequire.resolve(entrypoint);
+    return toolkitRequire.resolve(entrypoint);
   } catch {
     return entrypoint;
   }
@@ -216,8 +219,6 @@ function suppressHandledOverrideWarnings(plugin: any, componentNames: string[]):
               },
             })
           : ctx.logger;
-        const wrapInject = (fn: any) => (route: any) =>
-          fn({ ...route, entrypoint: resolveToolkitEntrypoint(route?.entrypoint) });
         const wrappedCtx = Object.assign(Object.create(Object.getPrototypeOf(ctx)), ctx, {
           logger: filteredLogger,
           ...(typeof ctx.injectRoute === 'function'
@@ -279,7 +280,7 @@ function findFirstDocLink(docsRoot: string, dir: string): string | null {
   if (!fs.existsSync(fullDir)) return null;
   const entries = fs
     .readdirSync(fullDir, { withFileTypes: true })
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .toSorted((a, b) => a.name.localeCompare(b.name));
   for (const e of entries) {
     if (e.isFile() && /\.(md|mdx)$/.test(e.name)) {
       const base = e.name.replace(/\.(md|mdx)$/, '');
@@ -721,10 +722,10 @@ export async function defineDocsConfig(options: DocsConfigOptions): Promise<Astr
     const rawTopics = Array.isArray(options.topics)
       ? options.topics
       : buildDiataxisTopics(resolvedSections, docsRoot, changelogGroup);
-    const translatedTopics = rawTopics.map((t: any) => ({
-      ...t,
-      ...(Array.isArray(t.items) ? { items: autoTranslateSidebar(t.items) } : {}),
-    }));
+    const translatedTopics = rawTopics.map((t: any) => {
+      if (Array.isArray(t.items)) t.items = autoTranslateSidebar(t.items);
+      return t;
+    });
     const defaultExclude = [
       '/404',
       '/fr/404',
@@ -775,9 +776,8 @@ export async function defineDocsConfig(options: DocsConfigOptions): Promise<Astr
       name: 'docs-toolkit:snippet-drift',
       hooks: {
         'config:setup'({ config }: any) {
-          const rDir = (config as { root?: string }).root
-            ? fileURLToPath((config as { root?: string }).root!)
-            : process.cwd();
+          const rootPath = (config as { root?: string }).root;
+          const rDir = rootPath ? fileURLToPath(rootPath) : process.cwd();
           const sdCfg =
             typeof options.snippetDrift === 'object'
               ? options.snippetDrift
@@ -792,9 +792,8 @@ export async function defineDocsConfig(options: DocsConfigOptions): Promise<Astr
       name: 'docs-toolkit:doc-graph',
       hooks: {
         'config:setup'({ config }: any) {
-          const rDir = (config as { root?: string }).root
-            ? fileURLToPath((config as { root?: string }).root!)
-            : process.cwd();
+          const rootPath = (config as { root?: string }).root;
+          const rDir = rootPath ? fileURLToPath(rootPath) : process.cwd();
           const dgCfg =
             typeof options.docGraph === 'object' ? options.docGraph : { strict: false, warnOrphans: true };
           if (hasNativePipeline()) registerNativePipelinePlugin(rDir, 'docGraph', dgCfg);
@@ -807,9 +806,8 @@ export async function defineDocsConfig(options: DocsConfigOptions): Promise<Astr
       name: 'docs-toolkit:api-drift',
       hooks: {
         'config:setup'({ config }: any) {
-          const rDir = (config as { root?: string }).root
-            ? fileURLToPath((config as { root?: string }).root!)
-            : process.cwd();
+          const rootPath = (config as { root?: string }).root;
+          const rDir = rootPath ? fileURLToPath(rootPath) : process.cwd();
           const adCfg =
             typeof options.apiDrift === 'object' ? options.apiDrift : { strict: false, writeReport: true };
           if (hasNativePipeline()) registerNativePipelinePlugin(rDir, 'apiDrift', adCfg);
@@ -822,9 +820,8 @@ export async function defineDocsConfig(options: DocsConfigOptions): Promise<Astr
       name: 'docs-toolkit:concept-trail',
       hooks: {
         'config:setup'({ config }: any) {
-          const rDir = (config as { root?: string }).root
-            ? fileURLToPath((config as { root?: string }).root!)
-            : process.cwd();
+          const rootPath = (config as { root?: string }).root;
+          const rDir = rootPath ? fileURLToPath(rootPath) : process.cwd();
           if (hasNativePipeline()) registerNativePipelinePlugin(rDir, 'conceptTrail', true);
         },
       },
@@ -835,9 +832,8 @@ export async function defineDocsConfig(options: DocsConfigOptions): Promise<Astr
       name: 'docs-toolkit:since-badges',
       hooks: {
         'config:setup'({ config }: any) {
-          const rDir = (config as { root?: string }).root
-            ? fileURLToPath((config as { root?: string }).root!)
-            : process.cwd();
+          const rootPath = (config as { root?: string }).root;
+          const rDir = rootPath ? fileURLToPath(rootPath) : process.cwd();
           if (hasNativePipeline()) registerNativePipelinePlugin(rDir, 'sinceBadges', true);
         },
       },
@@ -928,12 +924,11 @@ export async function defineDocsConfig(options: DocsConfigOptions): Promise<Astr
             ...(typeof expressiveCode === 'object' ? expressiveCode : {}),
             ...(extraStarlight as any)?.expressiveCode,
             shiki: {
-              ...((typeof expressiveCode === 'object' ? (expressiveCode as any)?.shiki : {}) ?? {}),
+              ...(typeof expressiveCode === 'object' ? (expressiveCode as any)?.shiki : {}),
               ...(extraStarlight as any)?.expressiveCode?.shiki,
               langAlias: {
                 'github-actions': 'yaml',
-                ...((typeof expressiveCode === 'object' ? (expressiveCode as any)?.shiki?.langAlias : {}) ??
-                  {}),
+                ...(typeof expressiveCode === 'object' ? (expressiveCode as any)?.shiki?.langAlias : {}),
                 ...(extraStarlight as any)?.expressiveCode?.shiki?.langAlias,
               },
             },
@@ -1034,7 +1029,7 @@ export async function defineDocsConfig(options: DocsConfigOptions): Promise<Astr
                 return fileURLToPath(import.meta.resolve(id));
               } catch {
                 try {
-                  return _toolkitRequire.resolve(id);
+                  return toolkitRequire.resolve(id);
                 } catch {
                   return null;
                 }

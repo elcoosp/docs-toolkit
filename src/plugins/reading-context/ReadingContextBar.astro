@@ -1,8 +1,12 @@
 ---
 import type { ReadingContextData } from './index';
 
-const ctx = (Astro.locals as any).readingContext as ReadingContextData | undefined;
-const route = (Astro.locals as any).starlightRoute;
+const locals = Astro.locals as {
+  readingContext?: ReadingContextData;
+  starlightRoute?: { entry?: { data?: { template?: string } } };
+};
+const ctx = locals.readingContext;
+const route = locals.starlightRoute;
 const template = route?.entry?.data?.template;
 const pathname = Astro.url.pathname;
 const isSplash = template === 'splash';

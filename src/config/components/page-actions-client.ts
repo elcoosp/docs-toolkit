@@ -48,16 +48,16 @@ function extractFallbackPageMarkdown(): string {
     if (tag === 'H2' || tag === 'H3' || tag === 'H4') {
       const clone = el.cloneNode(true) as HTMLElement;
       clone.querySelectorAll('.sl-anchor-link, [aria-hidden="true"]').forEach((n) => n.remove());
-      const heading = clone.textContent?.replace(/\s+/g, ' ').trim() || '';
+      const heading = clone.textContent?.replaceAll(/\s+/g, ' ').trim() || '';
       if (heading) {
         const prefix = tag === 'H2' ? '## ' : tag === 'H3' ? '### ' : '#### ';
         blocks.push(prefix + heading);
       }
     } else if (tag === 'LI') {
-      const line = serializeInlineMarkdown(el).replace(/\s+/g, ' ').trim();
+      const line = serializeInlineMarkdown(el).replaceAll(/\s+/g, ' ').trim();
       if (line) blocks.push('- ' + line);
     } else if (tag === 'P') {
-      const para = serializeInlineMarkdown(el).replace(/\s+/g, ' ').trim();
+      const para = serializeInlineMarkdown(el).replaceAll(/\s+/g, ' ').trim();
       if (para) blocks.push(para);
     } else if (tag === 'PRE') {
       const ecLines = Array.from(el.querySelectorAll('.ec-line .code'));

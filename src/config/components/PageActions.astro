@@ -1,5 +1,5 @@
 ---
-type Props = Record<string, any>;
+type Props = { editUrl?: string };
 import { AI_PROVIDERS, buildAiProviderHref } from './ai-providers';
 
 const { editUrl } = Astro.props;
@@ -139,6 +139,7 @@ const labels = {
 </div>
 
 <script>
+  // oxlint-disable-next-line import/no-unassigned-import -- client entrypoint registration
   import './page-actions-client.ts';
 </script>
 

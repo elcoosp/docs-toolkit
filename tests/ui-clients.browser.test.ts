@@ -76,13 +76,13 @@ describe('Browser UI Clients & HoverCards (100% coverage)', () => {
     ].join('\n');
 
     localStorage.removeItem('sl-zen-mode');
-    document.documentElement.removeAttribute('data-zen-mode');
+    delete document.documentElement.dataset.zenMode;
     if (!document.documentElement.dataset.zenBound) initZenMode();
     const zenBtn = document.querySelector<HTMLButtonElement>('[data-zen-toggle]')!;
     zenBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    expect(document.documentElement.getAttribute('data-zen-mode')).toBe('true');
+    expect(document.documentElement.dataset.zenMode).toBe('true');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', altKey: true, bubbles: true }));
-    expect(document.documentElement.hasAttribute('data-zen-mode')).toBe(false);
+    expect(Object.hasOwn(document.documentElement.dataset, 'zenMode')).toBe(false);
 
     initPageActions();
     document.querySelector<HTMLButtonElement>('#copy-markdown')!.click();
@@ -90,9 +90,9 @@ describe('Browser UI Clients & HoverCards (100% coverage)', () => {
     document.querySelector<HTMLButtonElement>('#share-page')!.click();
     const trigger = document.querySelector<HTMLButtonElement>('#open-ai-trigger')!;
     trigger.click();
-    expect(document.querySelector('.action-dropdown')?.getAttribute('data-open')).toBe('true');
+    expect(document.querySelector('.action-dropdown')?.dataset.open).toBe('true');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    expect(document.querySelector('.action-dropdown')?.getAttribute('data-open')).toBe('false');
+    expect(document.querySelector('.action-dropdown')?.dataset.open).toBe('false');
   });
 
   it('covers SmartTocProgress, RelatedPages, TermGlossary, and LinkPreview hover cards', async () => {

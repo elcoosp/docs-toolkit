@@ -13,7 +13,7 @@ function mountPalette() {
 
   const style = document.createElement('style');
   style.textContent = cssText;
-  document.head.appendChild(style);
+  document.head.append(style);
 
   const cfg = JSON.stringify({
     locale: 'en',
@@ -43,7 +43,7 @@ function mountPalette() {
   ]);
 
   const root = document.createElement('div');
-  root.setAttribute('data-cmdk-root', '');
+  root.dataset.cmdkRoot = '';
   root.dataset.locale = 'en';
   root.innerHTML = [
     '<button type="button" data-cmdk-open>Search</button>',
@@ -64,7 +64,7 @@ function mountPalette() {
     '<script type="application/json" data-cmdk-config>' + cfg + '</script>',
     '<script type="application/json" data-cmdk-pages>' + pages + '</script>',
   ].join('\n');
-  document.body.appendChild(root);
+  document.body.append(root);
   initCommandSearch();
 }
 
@@ -102,14 +102,10 @@ describe('Command Palette Real Browser DOM & E2E Suite', () => {
     key(document, '/');
     const input = document.querySelector<HTMLInputElement>('#sl-cmdk-input')!;
     key(input, 'Tab');
-    const activeTab1 = document
-      .querySelector('#sl-cmdk-tabs [aria-selected="true"]')
-      ?.getAttribute('data-empty-view');
+    const activeTab1 = document.querySelector('#sl-cmdk-tabs [aria-selected="true"]')?.dataset.emptyView;
     expect(activeTab1).toBe('pinned');
     key(input, 'Tab', { shiftKey: true });
-    const activeTab2 = document
-      .querySelector('#sl-cmdk-tabs [aria-selected="true"]')
-      ?.getAttribute('data-empty-view');
+    const activeTab2 = document.querySelector('#sl-cmdk-tabs [aria-selected="true"]')?.dataset.emptyView;
     expect(activeTab2).toBe('all');
   });
 

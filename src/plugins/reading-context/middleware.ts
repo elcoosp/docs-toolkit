@@ -42,8 +42,8 @@ export const onRequest = defineRouteMiddleware((context) => {
 
   const pathname = context.url.pathname;
   const isFr = route.locale === 'fr' || pathname === '/fr' || pathname.startsWith('/fr/');
-  const entry = route.entry as any;
-  const data = (entry?.data ?? {}) as Record<string, any>;
+  const entry = route.entry as { data?: Record<string, unknown>; body?: string } | undefined;
+  const data = entry?.data ?? {};
   const body = typeof entry?.body === 'string' ? entry.body : '';
 
   const minutes = estimateTechnicalReadingMinutes(body);
@@ -68,7 +68,7 @@ export const onRequest = defineRouteMiddleware((context) => {
   const editUrl = route.editUrl ? String(route.editUrl) : undefined;
   const editLabel = isFr ? 'Modifier cette page' : 'Edit page';
 
-  (context.locals as any).readingContext = {
+  (context.locals as unknown as Record<string, unknown>).readingContext = {
     minutes,
     readingLabel,
     sectionLabel: detectSection(pathname, isFr),

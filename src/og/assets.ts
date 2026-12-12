@@ -44,7 +44,8 @@ export function createDataUrlResolver(cwd: string = process.cwd()) {
   const cache = new Map<string, string>();
   return (src: OgAssetSource, mimeOverride?: string): string => {
     if (typeof src === 'string' && src.startsWith('data:')) return src;
-    if (typeof src === 'string' && cache.has(src)) return cache.get(src)!;
+    const hit = typeof src === 'string' ? cache.get(src) : undefined;
+    if (hit !== undefined) return hit;
     const buf = resolveAssetBuffer(src, cwd);
     const mime = mimeOverride ?? inferMime(src);
     const dataUrl = `data:${mime};base64,${buf.toString('base64')}`;

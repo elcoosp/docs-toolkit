@@ -62,7 +62,7 @@ const EXPLICIT_SUFFIX_RE = /\{:(?:sh|bash|shell|zsh)\}$/;
 interface HastNode {
   type: string;
   tagName?: string;
-  properties?: Record<string, any>;
+  properties?: Record<string, unknown>;
   children?: HastNode[];
   value?: string;
 }
@@ -207,7 +207,9 @@ export function satteriInlineBashPlugin() {
   };
 }
 
-async function loadSatteriFactory(rootDir: string): Promise<((opts?: any) => any) | null> {
+async function loadSatteriFactory(
+  rootDir: string,
+): Promise<((opts?: { hastPlugins?: unknown[] }) => unknown) | null> {
   const candidates = [rootDir, process.cwd()];
   for (const dir of candidates) {
     try {
@@ -215,6 +217,7 @@ async function loadSatteriFactory(rootDir: string): Promise<((opts?: any) => any
       const astroEntry = hostReq.resolve('astro');
       const astroReq = createRequire(astroEntry);
       const satteriEntry = astroReq.resolve('@astrojs/markdown-satteri');
+      // oxlint-disable-next-line no-await-in-loop -- candidates probed sequentially; first success wins
       const mod = await import(pathToFileURL(satteriEntry).href);
       if (typeof mod.satteri === 'function') {
         return mod.satteri;
@@ -249,7 +252,7 @@ export function inlineBashIntegration(): AstroIntegration {
               markdown: {
                 processor: satteri({
                   hastPlugins: [plugin],
-                }),
+                }) as never,
               },
             });
           }

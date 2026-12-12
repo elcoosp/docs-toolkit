@@ -445,9 +445,8 @@ export function starlightTermGlossary(options: TermGlossaryOptions = {}): Starli
     name: 'starlight-term-glossary',
     hooks: {
       'config:setup'({ addIntegration, config }) {
-        const rootDir = (config as { root?: string }).root
-          ? new URL((config as { root?: string }).root!).pathname
-          : process.cwd();
+        const rootPath = (config as { root?: string }).root;
+        const rootDir = rootPath ? new URL(rootPath).pathname : process.cwd();
         cachedLocales = new Set(['en', 'fr', ...Object.keys(config.locales ?? {})]);
         if (hasNativePipeline()) {
           registerNativePipelinePlugin(rootDir, 'glossary', { strict }, cachedLocales, config.defaultLocale);

@@ -18,7 +18,7 @@ export function renderFull(
   subtitle = 'full documentation',
 ): string {
   const scoped = pages.filter((p) => p.locale === locale);
-  const ordered = [...scoped].sort((a, b) => {
+  const ordered = scoped.toSorted((a, b) => {
     const ia = CANONICAL_SECTION_ORDER.indexOf(a.sectionKey);
     const ib = CANONICAL_SECTION_ORDER.indexOf(b.sectionKey);
     const sa = ia === -1 ? 50 : ia;

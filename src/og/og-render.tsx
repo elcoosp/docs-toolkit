@@ -2,11 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import React from 'react';
 import sharp from 'sharp';
-import {
-  createDataUrlResolver,
-  type OgAssetSource,
-  type OgFontSpec,
-} from './assets';
+import { createDataUrlResolver, type OgAssetSource, type OgFontSpec } from './assets';
 
 export interface OgIllustration {
   src: OgAssetSource;
@@ -110,7 +106,9 @@ const V_LINES = Array.from({ length: 11 }, (_, i) => 108 + i * 100);
 const H_LINES_TOP = Array.from({ length: 3 }, (_, i) => (i + 1) * 90);
 
 function isOgIllustration(val: OgIllustration | OgAssetSource): val is OgIllustration {
-  return typeof val === 'object' && val !== null && !Buffer.isBuffer(val) && !(val instanceof URL) && 'src' in val;
+  return (
+    typeof val === 'object' && val !== null && !Buffer.isBuffer(val) && !(val instanceof URL) && 'src' in val
+  );
 }
 
 const svgPngCache = new Map<string, Promise<string>>();
@@ -160,7 +158,10 @@ export const makeRender = (opts: MakeRenderOptions) => {
     const is404 = section === '404';
 
     const displayTitle = title
-      .replace(new RegExp(`\\s*[—–-]\\s*(?:Documentation\\s+)?${projectName}(?:\\s+documentation)?$`, 'i'), '')
+      .replace(
+        new RegExp(`\\s*[—–-]\\s*(?:Documentation\\s+)?${projectName}(?:\\s+documentation)?$`, 'i'),
+        '',
+      )
       .trim();
 
     const resolvedRaw = illustration?.({ ...props, section });

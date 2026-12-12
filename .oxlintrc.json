@@ -43,7 +43,13 @@
     "unicorn/prefer-dom-node-append": "error",
     "unicorn/prefer-query-selector": "error",
     "unicorn/prefer-dom-node-dataset": "error",
-    "unicorn/no-abusive-eslint-disable": "error"
+    "unicorn/no-abusive-eslint-disable": "error",
+    "no-underscore-dangle": [
+      "error",
+      {
+        "allow": ["__slPagefindModule", "__docsToolkitShikiLangs"]
+      }
+    ]
   },
   "overrides": [
     {
@@ -59,6 +65,18 @@
       "files": ["src/env.d.ts", "**/src/env.d.ts"],
       "rules": {
         "typescript/triple-slash-reference": "off"
+      }
+    },
+    {
+      "files": ["src/config/components/search-client.ts"],
+      "rules": {
+        "typescript/no-non-null-assertion": "off"
+      }
+    },
+    {
+      "files": ["types/starlight-plugins.d.ts", "src/config/config-impl.ts"],
+      "rules": {
+        "typescript/no-explicit-any": "off"
       }
     }
   ],

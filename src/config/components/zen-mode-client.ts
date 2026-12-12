@@ -41,9 +41,9 @@ function animateZenToggle(btn: HTMLButtonElement, on: boolean): void {
 function setZenState(on: boolean, shouldAnimate: boolean): void {
   const root = document.documentElement;
   if (on) {
-    root.setAttribute('data-zen-mode', 'true');
+    root.dataset.zenMode = 'true';
   } else {
-    root.removeAttribute('data-zen-mode');
+    delete root.dataset.zenMode;
   }
   try {
     localStorage.setItem('sl-zen-mode', on ? '1' : '0');
@@ -61,7 +61,7 @@ export function initZenMode(): void {
   const initial =
     params.get('zen') === '1' ||
     localStorage.getItem('sl-zen-mode') === '1' ||
-    root.getAttribute('data-zen-mode') === 'true';
+    root.dataset.zenMode === 'true';
   setZenState(initial, false);
 
   if (root.dataset.zenBound === 'true') return;
@@ -71,13 +71,13 @@ export function initZenMode(): void {
     const target = e.target;
     const btn = target instanceof Element ? target.closest<HTMLButtonElement>('[data-zen-toggle]') : null;
     if (!btn) return;
-    setZenState(root.getAttribute('data-zen-mode') !== 'true', true);
+    setZenState(root.dataset.zenMode !== 'true', true);
   });
 
   document.addEventListener('keydown', (e) => {
     if (e.altKey && (e.key === 'z' || e.key === 'Z')) {
       e.preventDefault();
-      setZenState(root.getAttribute('data-zen-mode') !== 'true', true);
+      setZenState(root.dataset.zenMode !== 'true', true);
     }
   });
 }

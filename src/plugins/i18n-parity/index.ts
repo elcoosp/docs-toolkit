@@ -321,9 +321,8 @@ export function starlightI18nParity(options: I18nParityOptions = {}): StarlightP
     name: 'starlight-i18n-parity',
     hooks: {
       'config:setup'({ addIntegration, config }) {
-        const rootDir = (config as { root?: string }).root
-          ? new URL((config as { root?: string }).root!).pathname
-          : process.cwd();
+        const rootPath = (config as { root?: string }).root;
+        const rootDir = rootPath ? new URL(rootPath).pathname : process.cwd();
         const docsDir = path.join(rootDir, 'src/content/docs');
         const localeKeys = Object.keys(config.locales ?? {});
         const defaultLocale = config.defaultLocale || 'en';

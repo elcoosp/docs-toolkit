@@ -4,10 +4,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import sharp from 'sharp';
+import type * as ChildProcess from 'node:child_process';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('node:child_process', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('node:child_process')>();
+  const actual = await importOriginal<typeof ChildProcess>();
   return {
     ...actual,
     spawnSync: vi.fn(() => ({ status: 0 })),
@@ -52,6 +53,7 @@ describe('QA Scripts & Static Mermaid (100% coverage)', () => {
       .png()
       .toFile(join(dist, 'logo.png'));
 
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- test-local factory
     const makeHtml = (title: string, withTheme = true) =>
       '<!doctype html><html lang="en"><head><title>' +
       title +

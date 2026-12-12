@@ -28,7 +28,7 @@ for (const entry of fs.readdirSync(reposRoot, { withFileTypes: true })) {
     const pkgPath = path.join(siteDir, 'package.json');
     if (!fs.existsSync(pkgPath)) continue;
     const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
-    const allDeps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
+    const allDeps = { ...pkg.dependencies, ...pkg.devDependencies };
     if (!allDeps['@elcoosp/docs-toolkit']) continue;
     const distDir = path.join(siteDir, 'dist');
     const weight = fs.existsSync(distDir)

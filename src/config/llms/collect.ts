@@ -177,7 +177,7 @@ function cleanProseSegment(segment: string, baseUrl: string): string {
 
 export function cleanBody(body: string, baseUrl = ''): string {
   const fence = String.fromCharCode(96).repeat(3);
-  const fenceRe = new RegExp('(' + fence + '[s\S]?' + fence + '|~~~[s\S]?~~~)', 'g');
+  const fenceRe = new RegExp('(' + fence + '[\\s\\S]*?' + fence + '|~~~[\\s\\S]*?~~~)', 'g');
   const parts = body.split(fenceRe);
   return parts
     .map((part, idx) => (idx % 2 === 1 ? part : cleanProseSegment(part, baseUrl)))
@@ -251,5 +251,5 @@ export function collectPages(contentRoot: string, cfg?: ResolvedLlmsConfig): Pag
   }
 
   walk(contentRoot, '');
-  return pages.sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
+  return pages.toSorted((a, b) => a.order - b.order || a.title.localeCompare(b.title));
 }

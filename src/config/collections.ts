@@ -12,6 +12,7 @@ export interface MakeCollectionsOpts {
   changelogPath?: string;
 }
 
+// oxlint-disable-next-line typescript/no-explicit-any -- heterogeneous Astro collection map
 export function makeDocsCollections(opts: MakeCollectionsOpts = {}): any {
   return {
     docs: makeDocsCollection({ blogSchema }),

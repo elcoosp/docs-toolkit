@@ -245,17 +245,17 @@ function el<K extends keyof HTMLElementTagNameMap>(
 
 function decodeEntities(str: string): string {
   return str
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, '&');
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&#39;', "'")
+    .replaceAll('&amp;', '&');
 }
 
 function appendHighlightedText(target: HTMLElement, text: string, rawQuery: string): void {
   const cleanQ = rawQuery
     .replace(/^(?:docs|guides?|ref|reference|blog|logs?):\s*/i, '')
-    .replace(/^[\/#>]+/, '')
+    .replace(/^[/#>]+/, '')
     .trim();
   if (!cleanQ) {
     target.textContent = text;
@@ -274,7 +274,7 @@ function appendHighlightedText(target: HTMLElement, text: string, rawQuery: stri
     return;
   }
   const escaped = tokens
-    .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\' + String.fromCharCode(36) + '&'))
+    .map((t) => t.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\' + String.fromCharCode(36) + '&'))
     .join('|');
   const regex = new RegExp(`(${escaped})`, 'gi');
   const parts = text.split(regex);
@@ -297,10 +297,10 @@ function appendHighlightedExcerpt(target: HTMLElement, rawExcerpt: string): void
     const m = /^<mark>([\s\S]*?)<\/mark>$/i.exec(part);
     if (m) {
       const mark = document.createElement('mark');
-      mark.textContent = m[1].replace(/<[^>]*>/g, '');
+      mark.textContent = m[1].replaceAll(/<[^>]*>/g, '');
       target.append(mark);
     } else {
-      const plain = decodeEntities(part.replace(/<[^>]*>/g, ''));
+      const plain = decodeEntities(part.replaceAll(/<[^>]*>/g, ''));
       if (plain) target.append(document.createTextNode(plain));
     }
   }
@@ -369,12 +369,12 @@ function formatBreadcrumb(url: string, isFr: boolean): string {
       .split('#')
       .at(0)
       ?.replace(/^\/fr(?=\/|$)/, '')
-      .replace(/^\/|\/$/g, '') || '';
+      .replaceAll(/^\/|\/$/g, '') || '';
   if (!clean) return isFr ? 'Accueil' : 'Home';
   if (clean === 'changelog') return isFr ? 'Toutes les versions' : 'All releases';
   const verMatch = /^changelog\/version\/(.+)$/.exec(clean);
   if (verMatch) {
-    const ver = verMatch.at(1)?.replace(/-/g, '.') || '';
+    const ver = verMatch.at(1)?.replaceAll('-', '.') || '';
     return isFr ? `Notes de version · v${ver}` : `Release notes · v${ver}`;
   }
   const segs = clean.split('/').map((seg) =>
@@ -397,6 +397,184 @@ function modeLabelForPrefix(prefix: string, isFr: boolean): string {
   if (key === 'docs') return 'Docs';
   if (key === 'blog') return 'Blog';
   return '';
+}
+
+function iconBrandPath(d: string): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, 'svg') as SVGSVGElement;
+  svg.setAttribute('width', '15');
+  svg.setAttribute('height', '15');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'currentColor');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.style.width = '15px';
+  svg.style.height = '15px';
+  svg.style.display = 'block';
+  svg.style.flexShrink = '0';
+  const pathEl = document.createElementNS(SVG_NS, 'path');
+  pathEl.setAttribute('d', d);
+  svg.append(pathEl);
+  return svg;
+}
+
+function animateListCards(): void {}
+
+function fuzzyScore(q: string, t: string): number {
+  q = q.trim().toLowerCase();
+  if (!q) return 1;
+  t = t.toLowerCase();
+  if (t === q) return 120;
+  if (t.startsWith(q)) return 100 - Math.min(20, t.length - q.length);
+  const i = t.indexOf(q);
+  if (i !== -1) return 80 - Math.min(25, i);
+  let qi = 0,
+    s = 0,
+    c = 0;
+  for (let ti = 0; ti < t.length && qi < q.length; ti++) {
+    if (t[ti] === q[qi]) {
+      qi++;
+      c++;
+      s += 4 + c * 3;
+    } else c = 0;
+  }
+  return qi === q.length ? Math.max(10, s - Math.floor((t.length - q.length) * 0.25)) : 0;
+}
+
+function escapeHtml(s: string): string {
+  return s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+}
+
+const getMd = async (rawUrl: string) => {
+  const pu = new URL(rawUrl, window.location.origin);
+  const cl = pu.pathname.replace(/\/+$/, '');
+  const m = cl === '' ? '/index.md' : cl === '/fr' ? '/fr.md' : cl + '.md';
+  try {
+    const r = await fetch(m, { credentials: 'same-origin' });
+    return r.ok ? (await r.text()).trim() : '';
+  } catch {
+    return '';
+  }
+};
+
+function copyTextFallback(text: string): Promise<void> {
+  if (navigator.clipboard && window.isSecureContext) {
+    return navigator.clipboard.writeText(text);
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.append(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+  } finally {
+    ta.remove();
+  }
+  return Promise.resolve();
+}
+
+function normalizePath(u: string): string {
+  try {
+    return new URL(u, window.location.origin).pathname.replace(/\/+$/, '') || '/';
+  } catch {
+    return u;
+  }
+}
+
+function actionSemanticIcon(actionId?: string): SVGSVGElement {
+  if (actionId === 'zen') {
+    return lucideIcon([
+      ['polyline', { points: '15 3 21 3 21 9' }],
+      ['polyline', { points: '9 21 3 21 3 15' }],
+      ['line', { x1: '21', y1: '3', x2: '14', y2: '10' }],
+      ['line', { x1: '3', y1: '21', x2: '10', y2: '14' }],
+    ]);
+  }
+  if (actionId === 'theme') {
+    return lucideIcon([
+      ['circle', { cx: '12', cy: '12', r: '4' }],
+      ['path', { d: 'M12 2v2' }],
+      ['path', { d: 'M12 20v2' }],
+      ['path', { d: 'm4.93 4.93 1.41 1.41' }],
+      ['path', { d: 'm17.66 17.66 1.41 1.41' }],
+      ['path', { d: 'M2 12h2' }],
+      ['path', { d: 'M20 12h2' }],
+      ['path', { d: 'm6.34 17.66-1.41 1.41' }],
+      ['path', { d: 'm19.07 4.93-1.41 1.41' }],
+    ]);
+  }
+  if (actionId === 'changelog') {
+    return lucideIcon([
+      ['path', { d: 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8' }],
+      ['path', { d: 'M3 3v5h5' }],
+      ['path', { d: 'M12 7v5l4 2' }],
+    ]);
+  }
+  if (actionId === 'copy-md') {
+    return lucideIcon([
+      ['path', { d: 'M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z' }],
+      ['polyline', { points: '14 2 14 8 20 8' }],
+      ['path', { d: 'm10 13-2 2 2 2' }],
+      ['path', { d: 'm14 17 2-2-2-2' }],
+    ]);
+  }
+  if (actionId === 'lang-switch') {
+    return lucideIcon([
+      ['circle', { cx: '12', cy: '12', r: '10' }],
+      ['path', { d: 'M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20' }],
+      ['path', { d: 'M2 12h20' }],
+    ]);
+  }
+  if (actionId === 'toggle-ai-more') {
+    return lucideIcon([
+      [
+        'path',
+        {
+          d: 'm12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z',
+        },
+      ],
+    ]);
+  }
+  return iconZap();
+}
+
+function parseScopedQuery(raw: string): { scope?: string; query: string } {
+  const m = /^(docs|guides?|ref|reference|blog|logs?):\s*(.*)$/i.exec(raw);
+  if (!m) return { query: raw };
+  const token = m[1].toLowerCase();
+  const scope =
+    token === 'guide' || token === 'guides'
+      ? 'guides'
+      : token === 'ref' || token === 'reference'
+        ? 'reference'
+        : token === 'log' || token === 'logs'
+          ? 'changelog'
+          : token;
+  return { scope, query: m[2].trim() };
+}
+
+function highlightFuzzyHtml(text: string, q: string): string {
+  q = q.trim().toLowerCase();
+  if (!q) return escapeHtml(text);
+  const lo = text.toLowerCase();
+  const di = lo.indexOf(q);
+  if (di !== -1)
+    return (
+      escapeHtml(text.slice(0, di)) +
+      '<mark>' +
+      escapeHtml(text.slice(di, di + q.length)) +
+      '</mark>' +
+      escapeHtml(text.slice(di + q.length))
+    );
+  let qi = 0,
+    out = '';
+  for (let i = 0; i < text.length; i++) {
+    if (qi < q.length && lo[i] === q[qi]) {
+      out += '<mark>' + escapeHtml(text[i]) + '</mark>';
+      qi++;
+    } else out += escapeHtml(text[i]);
+  }
+  return qi === q.length ? out : escapeHtml(text);
 }
 
 export function initCommandSearch(): void {
@@ -423,22 +601,6 @@ export function initCommandSearch(): void {
     }
     return out;
   };
-  function iconBrandPath(d: string): SVGSVGElement {
-    const svg = document.createElementNS(SVG_NS, 'svg') as SVGSVGElement;
-    svg.setAttribute('width', '15');
-    svg.setAttribute('height', '15');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('fill', 'currentColor');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.style.width = '15px';
-    svg.style.height = '15px';
-    svg.style.display = 'block';
-    svg.style.flexShrink = '0';
-    const pathEl = document.createElementNS(SVG_NS, 'path');
-    pathEl.setAttribute('d', d);
-    svg.append(pathEl);
-    return svg;
-  }
   const dialog = root.querySelector<HTMLDialogElement>('#sl-cmdk-dialog');
   const panel = root.querySelector<HTMLElement>('.sl-cmdk-panel');
   const input = root.querySelector<HTMLInputElement>('#sl-cmdk-input');
@@ -555,7 +717,12 @@ export function initCommandSearch(): void {
     node.textContent = isMac ? '⌘↵' : 'Ctrl ↵';
   });
 
-  let pagefind: any = null;
+  type PagefindLike = {
+    options?: (o: { excerptLength: number }) => Promise<void> | void;
+    init?: () => Promise<void> | void;
+    search: (q: string) => Promise<{ results: Array<{ data: () => Promise<PagefindData> }> }>;
+  };
+  let pagefind: PagefindLike | null = null;
   let pagefindFailed = false;
   let activeFilter = 'all';
   let activeModePrefix = '';
@@ -636,7 +803,6 @@ export function initCommandSearch(): void {
   }
   const pageMetaCache = new Map<string, { blocks: PreviewBlock[]; subs: SubResult[] }>();
   const pendingMetaUrls = new Set<string>();
-  let lastPreviewKey = '';
   const previewStack: FlatItem[] = [];
   let copyToastTimer: number | undefined;
   let searchListAnimTimer: number | undefined;
@@ -765,12 +931,12 @@ export function initCommandSearch(): void {
     }
   }
 
-  async function ensurePagefind(): Promise<any> {
+  async function ensurePagefind(): Promise<PagefindLike | null> {
     if (pagefind) return pagefind;
     if (pagefindFailed) return null;
     try {
       const pfUrl = '/pagefind/pagefind.js';
-      const mod = await import(/* @vite-ignore */ pfUrl);
+      const mod = (await import(/* @vite-ignore */ pfUrl)) as unknown as PagefindLike;
       if (typeof mod.options === 'function') {
         await mod.options({ excerptLength: 18 });
       }
@@ -784,8 +950,6 @@ export function initCommandSearch(): void {
       return null;
     }
   }
-
-  function animateListCards(): void {}
 
   function getSitePagesRaw(): SitePageEntry[] {
     const jsonEl = root?.querySelector<HTMLScriptElement>('script[data-cmdk-pages]');
@@ -823,7 +987,7 @@ export function initCommandSearch(): void {
     const out: FlatItem[] = [];
     document.querySelectorAll<HTMLAnchorElement>('nav.sidebar a[href]').forEach((a) => {
       const href = a.getAttribute('href');
-      const title = a.textContent?.replace(/\s+/g, ' ').trim() || '';
+      const title = a.textContent?.replaceAll(/\s+/g, ' ').trim() || '';
       if (!href || !title || href.startsWith('#') || seen.has(href)) return;
       seen.add(href);
       const sec = classifySection(href, isFr);
@@ -855,67 +1019,8 @@ export function initCommandSearch(): void {
     return out;
   }
 
-  function fuzzyScore(q: string, t: string): number {
-    q = q.trim().toLowerCase();
-    if (!q) return 1;
-    t = t.toLowerCase();
-    if (t === q) return 120;
-    if (t.startsWith(q)) return 100 - Math.min(20, t.length - q.length);
-    const i = t.indexOf(q);
-    if (i !== -1) return 80 - Math.min(25, i);
-    let qi = 0,
-      s = 0,
-      c = 0;
-    for (let ti = 0; ti < t.length && qi < q.length; ti++) {
-      if (t[ti] === q[qi]) {
-        qi++;
-        c++;
-        s += 4 + c * 3;
-      } else c = 0;
-    }
-    return qi === q.length ? Math.max(10, s - Math.floor((t.length - q.length) * 0.25)) : 0;
-  }
-  function escapeHtml(s: string): string {
-    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  }
-  function highlightFuzzyHtml(text: string, q: string): string {
-    q = q.trim().toLowerCase();
-    if (!q) return escapeHtml(text);
-    const lo = text.toLowerCase();
-    const di = lo.indexOf(q);
-    if (di !== -1)
-      return (
-        escapeHtml(text.slice(0, di)) +
-        '<mark>' +
-        escapeHtml(text.slice(di, di + q.length)) +
-        '</mark>' +
-        escapeHtml(text.slice(di + q.length))
-      );
-    let qi = 0,
-      out = '';
-    for (let i = 0; i < text.length; i++) {
-      if (qi < q.length && lo[i] === q[qi]) {
-        out += '<mark>' + escapeHtml(text[i]) + '</mark>';
-        qi++;
-      } else out += escapeHtml(text[i]);
-    }
-    return qi === q.length ? out : escapeHtml(text);
-  }
   async function copyItemMarkdown(item?: FlatItem): Promise<void> {
     if (!item?.url) return;
-    const u = new URL(item.url, window.location.origin);
-    const clean = u.pathname.replace(/\/+$/, '');
-    const getMd = async (rawUrl: string) => {
-      const pu = new URL(rawUrl, window.location.origin);
-      const cl = pu.pathname.replace(/\/+$/, '');
-      const m = cl === '' ? '/index.md' : cl === '/fr' ? '/fr.md' : cl + '.md';
-      try {
-        const r = await fetch(m, { credentials: 'same-origin' });
-        return r.ok ? (await r.text()).trim() : '';
-      } catch {
-        return '';
-      }
-    };
     if (markedItems.size > 0) {
       const parts = (await Promise.all(Array.from(markedItems.values()).map((t) => getMd(t.url)))).filter(
         Boolean,
@@ -984,13 +1089,13 @@ export function initCommandSearch(): void {
         const rawLangName = (opt.textContent || opt.label || opt.value).trim();
         const targetCode = (
           opt.getAttribute('lang') ||
-          opt.value.replace(/^\/|\/$/g, '').split('/')[0] ||
+          opt.value.replaceAll(/^\/|\/$/g, '').split('/')[0] ||
           'en'
         ).toLowerCase();
         const shortCode = targetCode.toUpperCase();
         let localizedLang = rawLangName;
         try {
-          const uiLocale = document.documentElement.lang || root.dataset.locale || 'en';
+          const uiLocale = document.documentElement.lang || root?.dataset.locale || 'en';
           const dn = new Intl.DisplayNames([uiLocale], { type: 'language' });
           localizedLang = dn.of(targetCode) || rawLangName;
         } catch {}
@@ -1024,32 +1129,6 @@ export function initCommandSearch(): void {
     }
     return actions;
   }
-  function copyTextFallback(text: string): Promise<void> {
-    if (navigator.clipboard && window.isSecureContext) {
-      return navigator.clipboard.writeText(text);
-    }
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.append(ta);
-    ta.select();
-    try {
-      document.execCommand('copy');
-    } finally {
-      ta.remove();
-    }
-    return Promise.resolve();
-  }
-
-  function normalizePath(u: string): string {
-    try {
-      return new URL(u, window.location.origin).pathname.replace(/\/+$/, '') || '/';
-    } catch {
-      return u;
-    }
-  }
-
   function updateBookmarkIconsForUrl(url: string, pinned: boolean): void {
     const targetPath = normalizePath(url);
     listEl!.querySelectorAll<HTMLAnchorElement>('a.sl-cmdk-row').forEach((row) => {
@@ -1063,11 +1142,13 @@ export function initCommandSearch(): void {
       );
       pinBtn.replaceChildren(iconBookmark(pinned));
 
-      pinBtn.removeAttribute('data-burst');
+      delete pinBtn.dataset.burst;
       void pinBtn.offsetWidth;
       if (pinned) {
         pinBtn.dataset.burst = 'true';
-        window.setTimeout(() => pinBtn.removeAttribute('data-burst'), 480);
+        window.setTimeout(() => {
+          delete pinBtn.dataset.burst;
+        }, 480);
       }
 
       const svg = pinBtn.querySelector('svg');
@@ -1309,13 +1390,13 @@ export function initCommandSearch(): void {
           (node.tagName === 'P' || (isChangelogPage && node.tagName === 'LI')) &&
           paraCount < (isChangelogPage ? 4 : 3)
         ) {
-          const cleanText = node.textContent?.replace(/\s+/g, ' ').trim() || '';
+          const cleanText = node.textContent?.replaceAll(/\s+/g, ' ').trim() || '';
           if (cleanText.length > 24) {
-            blocks.push({ kind: 'p', html: node.innerHTML.replace(/\s+/g, ' ').trim() });
+            blocks.push({ kind: 'p', html: node.innerHTML.replaceAll(/\s+/g, ' ').trim() });
             paraCount += 1;
           }
         } else if (node.tagName === 'PRE' && codeCount < 1) {
-          const lang = node.getAttribute('data-language') || '';
+          const lang = (node as HTMLElement).dataset.language || '';
           const ecLines = Array.from(node.querySelectorAll('.ec-line .code'));
           if (ecLines.length > 0) {
             const hexRe = /^#[0-9a-fA-F]{3,8}$/;
@@ -1375,7 +1456,7 @@ export function initCommandSearch(): void {
           const id = h.getAttribute('id');
           const clone = h.cloneNode(true) as HTMLElement;
           clone.querySelectorAll('.sl-anchor-link, [aria-hidden="true"]').forEach((n) => n.remove());
-          const title = clone.textContent?.replace(/\s+/g, ' ').trim() || '';
+          const title = clone.textContent?.replaceAll(/\s+/g, ' ').trim() || '';
           if (id && title) {
             subs.push({ title, url: baseUrl + '#' + id, excerpt: '' });
           }
@@ -1408,7 +1489,6 @@ export function initCommandSearch(): void {
     if (!previewEl) return;
     previewEl.replaceChildren();
     if (!item) {
-      lastPreviewKey = '';
       const empty = el(
         'div',
         'sl-cmdk-empty',
@@ -1417,8 +1497,6 @@ export function initCommandSearch(): void {
       previewEl.append(empty);
       return;
     }
-    const nextPreviewKey = (item.url || '') + '::' + item.title;
-    lastPreviewKey = nextPreviewKey;
 
     const cachedMeta = item.url ? pageMetaCache.get(item.url) : undefined;
     if (item.url && !cachedMeta) {
@@ -1725,63 +1803,6 @@ export function initCommandSearch(): void {
     renderPreview(renderedItems[activeIndex]);
     syncSelectionIndicator(false);
   }
-  function actionSemanticIcon(actionId?: string): SVGSVGElement {
-    if (actionId === 'zen') {
-      return lucideIcon([
-        ['polyline', { points: '15 3 21 3 21 9' }],
-        ['polyline', { points: '9 21 3 21 3 15' }],
-        ['line', { x1: '21', y1: '3', x2: '14', y2: '10' }],
-        ['line', { x1: '3', y1: '21', x2: '10', y2: '14' }],
-      ]);
-    }
-    if (actionId === 'theme') {
-      return lucideIcon([
-        ['circle', { cx: '12', cy: '12', r: '4' }],
-        ['path', { d: 'M12 2v2' }],
-        ['path', { d: 'M12 20v2' }],
-        ['path', { d: 'm4.93 4.93 1.41 1.41' }],
-        ['path', { d: 'm17.66 17.66 1.41 1.41' }],
-        ['path', { d: 'M2 12h2' }],
-        ['path', { d: 'M20 12h2' }],
-        ['path', { d: 'm6.34 17.66-1.41 1.41' }],
-        ['path', { d: 'm19.07 4.93-1.41 1.41' }],
-      ]);
-    }
-    if (actionId === 'changelog') {
-      return lucideIcon([
-        ['path', { d: 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8' }],
-        ['path', { d: 'M3 3v5h5' }],
-        ['path', { d: 'M12 7v5l4 2' }],
-      ]);
-    }
-    if (actionId === 'copy-md') {
-      return lucideIcon([
-        ['path', { d: 'M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z' }],
-        ['polyline', { points: '14 2 14 8 20 8' }],
-        ['path', { d: 'm10 13-2 2 2 2' }],
-        ['path', { d: 'm14 17 2-2-2-2' }],
-      ]);
-    }
-    if (actionId === 'lang-switch') {
-      return lucideIcon([
-        ['circle', { cx: '12', cy: '12', r: '10' }],
-        ['path', { d: 'M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20' }],
-        ['path', { d: 'M2 12h20' }],
-      ]);
-    }
-    if (actionId === 'toggle-ai-more') {
-      return lucideIcon([
-        [
-          'path',
-          {
-            d: 'm12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z',
-          },
-        ],
-      ]);
-    }
-    return iconZap();
-  }
-
   function makeRow(opts: {
     idx: number;
     href?: string;
@@ -2247,21 +2268,6 @@ export function initCommandSearch(): void {
         : filtered.length + ' matching page' + (filtered.length > 1 ? 's' : '');
     }
   }
-  function parseScopedQuery(raw: string): { scope?: string; query: string } {
-    const m = /^(docs|guides?|ref|reference|blog|logs?):\s*(.*)$/i.exec(raw);
-    if (!m) return { query: raw };
-    const token = m[1].toLowerCase();
-    const scope =
-      token === 'guide' || token === 'guides'
-        ? 'guides'
-        : token === 'ref' || token === 'reference'
-          ? 'reference'
-          : token === 'log' || token === 'logs'
-            ? 'changelog'
-            : token;
-    return { scope, query: m[2].trim() };
-  }
-
   async function handleQuery(_preserveScrollTop?: number): Promise<void> {
     const rawTyped = input!.value;
     if (!activeModePrefix) {
@@ -2602,7 +2608,7 @@ export function initCommandSearch(): void {
     }
     const search = await pf.search(effectiveQ);
     if (!search || seq !== searchSeq) return;
-    const loaded: PagefindData[] = await Promise.all(search.results.slice(0, 14).map((r: any) => r.data()));
+    const loaded: PagefindData[] = await Promise.all(search.results.slice(0, 14).map((r) => r.data()));
     if (seq !== searchSeq) return;
     const localeFiltered = loaded.filter((item) => {
       const itemIsFr = item.url === '/fr/' || item.url.startsWith('/fr/');

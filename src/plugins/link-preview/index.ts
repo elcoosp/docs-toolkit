@@ -190,9 +190,8 @@ export function starlightLinkPreview(options: LinkPreviewPluginOptions = {}): St
     name: 'starlight-link-preview',
     hooks: {
       'config:setup'({ addIntegration, config }) {
-        rootDir = (config as { root?: string }).root
-          ? fileURLToPath((config as { root?: string }).root!)
-          : process.cwd();
+        const rootPath = (config as { root?: string }).root;
+        rootDir = rootPath ? fileURLToPath(rootPath) : process.cwd();
         if (hasNativePipeline()) {
           registerNativePipelinePlugin(rootDir, 'linkPreview', true);
           if (options.codeSymbols !== false) {

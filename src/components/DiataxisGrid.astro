@@ -15,7 +15,7 @@ const ICONS: Record<DiataxisItem['quadrant'], StarlightIcon> = {
   explanation: 'information',
 };
 
-const t = (Astro.locals as any).t as ((k: string) => string) | undefined;
+const t = (Astro.locals as { t?: (k: string) => string }).t;
 const tr = (key: string, fallback: string): string => {
   try {
     const val = t?.(key);
