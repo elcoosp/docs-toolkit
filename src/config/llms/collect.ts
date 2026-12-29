@@ -189,7 +189,6 @@ export function cleanBody(body: string, baseUrl = ''): string {
 export function collectPages(contentRoot: string, cfg?: ResolvedLlmsConfig): PageEntry[] {
   const pages: PageEntry[] = [];
   const knownLocales = new Set((cfg?.locales ?? []).filter((l) => l && l !== 'root'));
-  if (knownLocales.size === 0) knownLocales.add('fr');
 
   const excludePatterns = cfg?.exclude ?? ['404', '/404', 'zen-mode/'];
   const baseUrl = cfg?.url ?? '';

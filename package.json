@@ -1,16 +1,16 @@
 {
   "name": "@elcoosp/docs-toolkit",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "Shared OG image generation, docs config helper, and QA tooling for Starlight sites",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/elcoosp/docs-toolkit.git"
   },
   "bin": {
-    "docs-toolkit-bootstrap-artifacts": "dist/qa/bootstrap-artifacts.mjs",
-    "docs-toolkit-lint": "dist/qa/lint.mjs",
     "docs-toolkit-qa-components": "dist/qa/components.mjs",
-    "docs-toolkit-qa-screenshots": "dist/qa/screenshots.mjs"
+    "docs-toolkit-qa-screenshots": "dist/qa/screenshots.mjs",
+    "docs-toolkit-bootstrap-artifacts": "dist/qa/bootstrap-artifacts.mjs",
+    "docs-toolkit-lint": "dist/qa/lint.mjs"
   },
   "files": [
     "dist",

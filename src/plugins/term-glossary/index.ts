@@ -440,14 +440,17 @@ export function starlightTermGlossary(options: TermGlossaryOptions = {}): Starli
   const strict = options.strict ?? true;
   let cachedEntries: GlossaryEntry[] = [];
   let cachedPayload = '[]';
-  let cachedLocales = new Set(['en', 'fr']);
+  let cachedLocales = new Set<string>();
   return {
     name: 'starlight-term-glossary',
     hooks: {
       'config:setup'({ addIntegration, config }) {
         const rootPath = (config as { root?: string }).root;
         const rootDir = rootPath ? new URL(rootPath).pathname : process.cwd();
-        cachedLocales = new Set(['en', 'fr', ...Object.keys(config.locales ?? {})]);
+        cachedLocales = new Set([
+          ...(config.defaultLocale && config.defaultLocale !== 'root' ? [config.defaultLocale] : []),
+          ...Object.keys(config.locales ?? {}).filter((locale) => locale !== 'root'),
+        ]);
         if (hasNativePipeline()) {
           registerNativePipelinePlugin(rootDir, 'glossary', { strict }, cachedLocales, config.defaultLocale);
         } else {

@@ -217,7 +217,10 @@ export function starlightDiataxisLint(options: DiataxisLintOptions = {}): Starli
         const rootPath = (config as { root?: string }).root;
         const rootDir = rootPath ? new URL(rootPath).pathname : process.cwd();
         const docsDir = path.join(rootDir, 'src/content/docs');
-        const locales = new Set<string>(['en', 'fr', ...Object.keys(config.locales ?? {})]);
+        const locales = new Set<string>([
+          ...(config.defaultLocale && config.defaultLocale !== 'root' ? [config.defaultLocale] : []),
+          ...Object.keys(config.locales ?? {}).filter((locale) => locale !== 'root'),
+        ]);
         if (hasNativePipeline())
           registerNativePipelinePlugin(rootDir, 'diataxisLint', resolved, locales, config.defaultLocale);
         addIntegration({

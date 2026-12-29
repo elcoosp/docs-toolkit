@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.8.1](https://github.com/elcoosp/docs-toolkit/compare/v1.8.0...v1.8.1) (2026-12-29)
+
+### Bug Fixes
+
+- **i18n:** build the native-pipeline locale sets from the configured locales instead of hard-coding `en`/`fr` in `diataxis-lint`, `related-pages` and `term-glossary`, and drop the `fr` fallback in `llms` collection. English-only (`locales: { root }`) sites no longer fail the i18n-parity gate with missing French translations.
+
 ## [1.1.0](https://github.com/elcoosp/docs-toolkit/compare/v1.0.1...v1.1.0) (2026-11-16)
 
 ### Features
