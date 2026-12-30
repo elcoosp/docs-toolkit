@@ -111,6 +111,25 @@ export default await defineDocsConfig({
 });
 ```
 
+### Markdown extras
+
+```js
+export default await defineDocsConfig({
+  // ...
+  // ==label== in any block element -> <mark class="sl-stamp">label</mark>.
+  // Four seeded feTurbulence/feDisplacementMap filters are injected once per page.
+  stampHighlight: true,
+  // Register extra Shiki/TextMate grammars and themes (Blood uses this seam).
+  syntax: {
+    grammars: [{ id: 'my-lang', ...tmLanguageJson }],
+    langAlias: { myalias: 'my-lang' },
+    themes: [lightThemeJson, darkThemeJson],
+  },
+});
+```
+
+The stamp style ships as `src/styles/stamp.css`; set `--sl-stamp-bg`, `--sl-stamp-ink` and `--sl-stamp-ink-long` to match the site's tokens.
+
 ### Individual plugins
 
 ```js

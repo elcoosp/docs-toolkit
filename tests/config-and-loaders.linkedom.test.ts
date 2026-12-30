@@ -93,12 +93,21 @@ describe('Config, Collections, Content & TS-Loader (100% coverage)', () => {
         description: 'Complete test site',
         topics: true,
         telescope: true,
+        stampHighlight: true,
+        syntax: {
+          grammars: [{ name: 'MyLang', scopeName: 'source.mylang', patterns: [] }] as never,
+          langAlias: { my: 'mylang' },
+          themes: [{ name: 'Light Test' }, { name: 'Dark Test' }],
+        },
         expressiveCode: {
           themes: ['github-light', 'github-dark'],
           shiki: { langs: [{ name: 'MyLang', scopeName: 'source.mylang', patterns: [] }, 'not-obj' as any] },
         },
       } as any);
-      expect(cfg1.integrations?.length).toBeGreaterThanOrEqual(4);
+      expect(cfg1.integrations?.length).toBeGreaterThanOrEqual(5);
+      expect((cfg1.markdown?.shikiConfig as any)?.langAlias?.my).toBe('mylang');
+      expect((cfg1.markdown?.shikiConfig as any)?.langs?.length).toBe(1);
+      expect((cfg1.integrations as any[]).some((i) => i?.name === 'docs-toolkit:stamp-highlight')).toBe(true);
 
       const vitePlugins = (cfg1.vite?.plugins ?? []) as any[];
       for (const vp of vitePlugins) {

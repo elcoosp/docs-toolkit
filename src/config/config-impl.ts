@@ -73,6 +73,7 @@ function parallelBuildDoneIntegration(): AstroIntegration {
 
 import { autoTranslateSidebar } from './i18n/sidebar-labels';
 import { inlineBashIntegration } from './rehype-inline-bash';
+import { stampHighlightIntegration, type StampHighlightOptions } from './satteri-stamp';
 import { starlightLinkPreview } from '../plugins/link-preview/index';
 import { hasNativePipeline, registerNativePipelinePlugin } from '../plugins/shared/pipeline-host';
 import { starlightReadingContext } from '../plugins/reading-context/index';
@@ -93,6 +94,12 @@ const CANONICAL_SECTIONS: SectionSpec[] = [
   { key: 'reference', en: 'Reference', fr: 'Référence', collapsed: true },
   { key: 'explanation', en: 'Explanation', fr: 'Explication', collapsed: true },
 ];
+
+export interface SyntaxOptions {
+  grammars?: unknown[];
+  langAlias?: Record<string, string>;
+  themes?: unknown[];
+}
 
 export interface DocsConfigOptions {
   site: string;
@@ -115,6 +122,8 @@ export interface DocsConfigOptions {
   routeMiddleware?: string;
   base?: string;
   accentOverride?: string;
+  stampHighlight?: boolean | StampHighlightOptions;
+  syntax?: SyntaxOptions;
   og?: OgOptions;
   expressiveCode?: StarlightUserConfig['expressiveCode'];
   extraStarlight?: Partial<StarlightUserConfig>;
@@ -414,6 +423,8 @@ export async function defineDocsConfig(options: DocsConfigOptions): Promise<Astr
     routeMiddleware,
     base,
     accentOverride,
+    stampHighlight = false,
+    syntax,
     expressiveCode = {
       themes: ['github-light', 'github-dark'],
       shiki: { langAlias: { 'github-actions': 'yaml' } },
@@ -903,7 +914,12 @@ export async function defineDocsConfig(options: DocsConfigOptions): Promise<Astr
     description,
     logo: { src: logoPath },
     favicon,
-    customCss: [landingCss, ...autoAccentCss, ...existingCustomCss],
+    customCss: [
+      landingCss,
+      ...(stampHighlight ? ['@elcoosp/docs-toolkit/src/styles/stamp.css'] : []),
+      ...autoAccentCss,
+      ...existingCustomCss,
+    ],
     social: finalSocial,
     editLink: finalEditLink,
     locales: locales || { root: { label: 'English', lang: 'en' }, fr: { label: 'Français', lang: 'fr' } },
@@ -923,11 +939,14 @@ export async function defineDocsConfig(options: DocsConfigOptions): Promise<Astr
         : {
             ...(typeof expressiveCode === 'object' ? expressiveCode : {}),
             ...(extraStarlight as any)?.expressiveCode,
+            ...(syntax?.themes?.length ? { themes: syntax.themes } : {}),
             shiki: {
+              ...(syntax?.grammars?.length ? { langs: syntax.grammars as never } : {}),
               ...(typeof expressiveCode === 'object' ? (expressiveCode as any)?.shiki : {}),
               ...(extraStarlight as any)?.expressiveCode?.shiki,
               langAlias: {
                 'github-actions': 'yaml',
+                ...syntax?.langAlias,
                 ...(typeof expressiveCode === 'object' ? (expressiveCode as any)?.shiki?.langAlias : {}),
                 ...(extraStarlight as any)?.expressiveCode?.shiki?.langAlias,
               },
@@ -946,6 +965,9 @@ export async function defineDocsConfig(options: DocsConfigOptions): Promise<Astr
 
   const integrations: NonNullable<AstroUserConfig['integrations']> = [
     inlineBashIntegration(),
+    ...(stampHighlight
+      ? [stampHighlightIntegration(typeof stampHighlight === 'object' ? stampHighlight : {})]
+      : []),
     astroTakumi({
       options: {
         domBackend: 'linkedom',
@@ -992,8 +1014,10 @@ export async function defineDocsConfig(options: DocsConfigOptions): Promise<Astr
   return defineConfig({
     markdown: {
       shikiConfig: {
+        ...(syntax?.grammars?.length ? { langs: syntax.grammars as never } : {}),
         langAlias: {
           'github-actions': 'yaml',
+          ...syntax?.langAlias,
         },
       },
     },
